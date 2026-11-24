@@ -8,6 +8,7 @@ export interface CursorBenchRow {
   cost: number;
   tokens: number;
   steps: number;
+  estimated: boolean;
 }
 
 const EFFORTS = [
@@ -72,6 +73,16 @@ function requiredCsvNumber(
   return value;
 }
 
+function parseOptionalEstimatedFlag(value: string | undefined): boolean {
+  if (value === undefined || value === "" || value === "no") {
+    return false;
+  }
+  if (value === "yes") {
+    return true;
+  }
+  throw new Error(`CursorBench CSV row has invalid estimated flag: ${value}`);
+}
+
 export function parseCursorBenchCsv(csv: string): CursorBenchRow[] {
   const records = parse(csv, { skipFirstRow: true, strip: true });
   return records.map((record) => {
@@ -85,6 +96,7 @@ export function parseCursorBenchCsv(csv: string): CursorBenchRow[] {
       cost: requiredCsvNumber(record, "cost"),
       tokens: requiredCsvNumber(record, "tokens"),
       steps: requiredCsvNumber(record, "steps"),
+      estimated: parseOptionalEstimatedFlag(record.estimated),
     };
   });
 }
@@ -103,9 +115,9 @@ const PLOT_RIGHT = WIDTH - MARGIN.right;
 const PLOT_TOP = MARGIN.top;
 const PLOT_BOTTOM = HEIGHT - MARGIN.bottom;
 const COST_MIN = 0;
-const COST_MAX = 8;
+const COST_MAX = 12;
 const SCORE_MIN = 15;
-const SCORE_MAX = 65;
+const SCORE_MAX = 70;
 
 // Okabe-Ito / Tol muted base, plus Tol bright/vibrant extensions (color-blind safe).
 const FAMILY_PALETTE = [
@@ -206,12 +218,16 @@ function cursorBenchPointGroupMarkup(options: {
   cx: string;
   cy: string;
   color: string;
+  estimated: boolean;
   escapedTooltip: string;
 }): string {
-  const { pointId, cx, cy, color, escapedTooltip } = options;
+  const { pointId, cx, cy, color, estimated, escapedTooltip } = options;
+  const dot = estimated
+    ? `<circle class="cursor-bench-dot cursor-bench-dot-est" cx="${cx}" cy="${cy}" r="3.5" fill="#fff" stroke="${color}" stroke-width="1.8"/>`
+    : `<circle class="cursor-bench-dot" cx="${cx}" cy="${cy}" r="3.5" fill="${color}" stroke="#fff" stroke-width="0.8"/>`;
   return [
     `<g class="cursor-bench-point" id="${pointId}" role="img" tabindex="-1" aria-label="${escapedTooltip}">`,
-    `<circle class="cursor-bench-dot" cx="${cx}" cy="${cy}" r="3.5" fill="${color}" stroke="#fff" stroke-width="0.8"/>`,
+    dot,
     `<circle class="cursor-bench-hit" cx="${cx}" cy="${cy}" r="12" fill="none" pointer-events="all"/>`,
     `</g>`,
   ].join("");
@@ -274,8 +290,8 @@ function rowsForFamily(
 export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
   const families = uniqueFamiliesInScoreOrder(rows);
   const familyColors = cursorBenchColorsForFamilies(families);
-  const yTicks = [65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15];
-  const xTicks = [8, 6, 4, 2, 0];
+  const yTicks = [70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15];
+  const xTicks = [12, 9, 6, 3, 0];
 
   const grid = [
     ...yTicks.map((score) => {
@@ -311,7 +327,10 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
     const color = colorForFamily(familyColors, family);
     const familyRows = rowsForFamily(rowsByFamily, family);
     if (familyRows.length < 2) return "";
-    return `<polyline fill="none" stroke="${color}" stroke-width="1.5" points="${
+    const dashAttr = familyRows.every((row) => row.estimated)
+      ? ' stroke-dasharray="4 3"'
+      : "";
+    return `<polyline fill="none" stroke="${color}" stroke-width="1.5"${dashAttr} points="${
       polylineForFamily(familyRows)
     }"/>`;
   }).join("");
@@ -337,9 +356,10 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
       const cyNum = cursorBenchScoreToY(row.scorePct);
       const cx = cxNum.toFixed(1);
       const cy = cyNum.toFixed(1);
+      const estSuffix = row.estimated ? " (est.)" : "";
       const tooltip = `${row.model}: ${row.scorePct}% · $${
         row.cost.toFixed(2)
-      }/task`;
+      }/task${estSuffix}`;
       const escapedTooltip = escapeXml(tooltip);
       // Prefer tips toward the plot center so they stay clear of axes/legend.
       const tipOnLeft = cxNum > (PLOT_LEFT + PLOT_RIGHT) / 2;
@@ -349,6 +369,7 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
           cx,
           cy,
           color,
+          estimated: row.estimated,
           escapedTooltip,
         }),
       );
@@ -376,18 +397,24 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
 
   const legend = families.map((family, index) => {
     const color = colorForFamily(familyColors, family);
+    const familyRows = rowsForFamily(rowsByFamily, family);
+    const isEstimated = familyRows.every((row) => row.estimated);
     const y = PLOT_TOP + 12 + index * 18;
-    return `<circle cx="${
-      PLOT_RIGHT + 14
-    }" cy="${y}" r="4" fill="${color}"/><text x="${PLOT_RIGHT + 24}" y="${
-      y + 4
-    }">${escapeXml(family)}</text>`;
+    const swatch = isEstimated
+      ? `<circle cx="${
+        PLOT_RIGHT + 14
+      }" cy="${y}" r="3.5" fill="#fff" stroke="${color}" stroke-width="1.8"/>`
+      : `<circle cx="${PLOT_RIGHT + 14}" cy="${y}" r="4" fill="${color}"/>`;
+    const labelText = isEstimated ? `${family} (est.)` : family;
+    return `${swatch}<text x="${PLOT_RIGHT + 24}" y="${y + 4}">${
+      escapeXml(labelText)
+    }</text>`;
   }).join("");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg class="cursor-bench-chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#333" role="group" aria-labelledby="cursor-bench-title" aria-describedby="cursor-bench-desc">
   <title id="cursor-bench-title">CursorBench 4.1 score versus average cost per task</title>
-  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected Minimal, Low, Medium, High, Extra High, then Max. Hover or tap a point for the model name and effort.</desc>
+  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected Minimal, Low, Medium, High, Extra High, then Max; hollow dots and dashed lines mark scores estimated from Terminal-Bench. Hover or tap a point for the model name and effort.</desc>
   <style><![CDATA[
     .cursor-bench-chart .cursor-bench-point { cursor: pointer; }
     .cursor-bench-chart .cursor-bench-point:focus { outline: none; }

@@ -419,8 +419,18 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
     "GLM 5.3",
     "GLM 5.3 Flash",
     "GPT-5.6 Luna",
+    "GPT-5.6 Sol",
+    "GPT-5.6 Terra",
+    "GPT-6 Astra",
+    "GPT-6 Luna",
+    "GPT-6 Sol",
+    "GPT-6.1 Sol",
+    "GPT-6.1 Terra",
+    "GPT-6.2 Astra",
+    "GPT-6.2 Sol",
     "Gemini 3.8 Flash",
     "Gemini 4 Argon",
+    "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
     "Grok 4.6",
@@ -431,6 +441,46 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
   ];
   if (families.join("\n") !== expected.join("\n")) {
     throw new Error(`unexpected families:\n${families.join("\n")}`);
+  }
+});
+
+Deno.test("estimated rows render hollow dots, dashed polylines, and (est.) tips", () => {
+  const csv = `model,score_pct,cost,tokens,steps,estimated
+Est Family High,58.0,6.00,20000,60,yes
+Est Family Low,53.0,4.50,13000,35,yes
+Real Family High,60.0,5.00,50000,50,no
+`;
+  const rows = parseCursorBenchCsv(csv);
+  if (!rows[0].estimated || !rows[1].estimated || rows[2].estimated) {
+    throw new Error("expected estimated boolean parsed from CSV");
+  }
+  const svg = renderCursorBenchSvg(rows);
+  if (!svg.includes('stroke-dasharray="4 3"')) {
+    throw new Error("expected dashed polyline for estimated family");
+  }
+  if ((svg.match(/cursor-bench-dot-est/g) ?? []).length !== 2) {
+    throw new Error("expected hollow dot class on both estimated points");
+  }
+  if (!svg.includes("Est Family High: 58% · $6.00/task (est.)")) {
+    throw new Error("expected (est.) suffix on estimated point tooltip");
+  }
+  if (!svg.includes(">Est Family (est.)</text>")) {
+    throw new Error("expected (est.) suffix in legend for estimated family");
+  }
+  if (svg.includes("Real Family High: 60% · $5.00/task (est.)")) {
+    throw new Error("measured point should not carry (est.) suffix");
+  }
+  let invalidThrew = false;
+  try {
+    parseCursorBenchCsv(
+      "model,score_pct,cost,tokens,steps,estimated\nBad High,50.0,1.00,10,5,maybe\n",
+    );
+  } catch (error) {
+    invalidThrew = error instanceof Error &&
+      error.message.includes("invalid estimated flag");
+  }
+  if (!invalidThrew) {
+    throw new Error("expected invalid estimated flag to throw");
   }
 });
 
