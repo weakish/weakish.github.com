@@ -3,7 +3,7 @@
 # separate terms of service, privacy policy, and support
 # documentation.
 
-# This workflow will install Deno then run `deno lint` and `deno test`.
+# This workflow installs Deno, then runs lint, tests, and the build.
 # For more information see: https://github.com/denoland/setup-deno
 
 name: Deno
@@ -32,6 +32,9 @@ jobs:
 
       - name: Install dependencies
         run: deno ci
+
+      - name: Run lint
+        run: deno task lint
 
       - name: Run tests
         run: deno test -A --frozen

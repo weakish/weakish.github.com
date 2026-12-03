@@ -1,16 +1,28 @@
-# An Opinionated Guide to ESLint/Oxlint
+# An Opinionated Guide to TypeScript Linting
 
 [ESLint] is a powerful and versatile tool.
-I myself only used ESLint for problems coming from JavaScript design and kept the rule list short.
-Later I switched to [Oxlint], the high-performance successor of ESLint.
+I used to keep my ESLint rule list short, focusing on problems coming from JavaScript design.
+
+```jsonc
+{
+  "rules": {
+    "no-multi-assign": "error", // no `a = b = c = 1`
+    "no-var": "error", // use `const` and `let` instead of `var`
+    "prefer-const": "error", // use `const` when there is no reassignment
+    "no-param-reassign": "error", // use nonreassignable function parameters
+    "prefer-arrow-callback": "error" // avoid the evil `this`
+  }
+}
+```
+
+For agent-written code, I now prefer starting with a recommended correctness baseline instead.
 
 [ESLint]: https://eslint.org/
-[Oxlint]: https://oxc.rs/docs/guide/usage/linter.html
 
 ## No Formatting Rule
 
 [Oxfmt], [Biome], [deno fmt] (dprint), or [prettier] can be used without any configuration for code formatting.
-No need to specify ESLint rules for code formatting. 
+No need to specify lint rules for code formatting.
 
 [Oxfmt]: https://oxc.rs/docs/guide/usage/formatter.html
 [Biome]: https://biomejs.dev/
@@ -18,7 +30,6 @@ No need to specify ESLint rules for code formatting.
 [prettier]: https://prettier.io/
 
 Oxfmt, Biome, and dprint are faster, while prettier supports more formats.
-And any of them is much faster than ESLint.
 
 Formatters can also help on some non-formatting lint rules.
 For example, eslint's `curly` rule helps to avoid misleading code:
@@ -52,50 +63,140 @@ The Python community favors `snake_case`:
 However, mixedCase is prevailing in the JavaScript/TypeScript community.
 Thus, I use mixedCase for exported names.
 
-Among those formatters, I use Oxfmt since I already used Oxlint for linting.
-
 ## TypeScript Can Detect Lots of Errors
 
-TypeScript can detect a lot of problems, usually faster than ESLint.
+TypeScript can detect a lot of problems, for example,
+it can catch a missing return in an array callback when the expected return type makes it an error.
+It also rejects some comparisons between incompatible types,
+making the eslint rule `eqeqeq` unnecessary in a lot of cases.
 
-For example, the `array-callback-return` rule of ESLint is unnecessary,
-because if I accidentally forget to write `return` statement in array mapping function,
-it tends to trigger a type error.
-`eqeqeq` is another example of an unnecessary rule,
-since TypeScript complains when you are comparing two values of different types.
+TypeScript also has helpful checks like `noFallthroughCasesInSwitch` which can be enabled via `tsconfig.json`.
 
-TypeScript also has other helpful checks like `noFallthroughCasesInSwitch` which can be enabled via `tsconfig.json`.
+## Start with a Baseline
 
-## Only Include Obvious Rules
+The table below compares the selected rules for TypeScript files, not every rule in each baseline.
+`On` means enabled by the baseline below; `add` means available but not enabled there.
+Rules with similar names or purposes can differ in options and edge cases.
 
-Do not include rules such as `no-new-object` and `no-nested-ternary`,
-which are merely personal choice of programming style.
+| Check | ESLint + typescript-eslint recommended | Oxlint default | Deno lint recommended | Biome recommended |
+| --- | --- | --- | --- | --- |
+| Chained assignments | Add `no-multi-assign` | Add `no-multi-assign` | No built-in equivalent | Add `noMultiAssign` |
+| `var` declarations | On `no-var` | Add `no-var` | On `no-var` | Add `noVar` |
+| Variables that can be `const` | On `prefer-const` | Add `prefer-const` | On `prefer-const` | On `useConst` |
+| Reassigning parameters | Add `no-param-reassign` | Add `no-param-reassign` | No built-in equivalent | Add `noParameterAssign` |
+| Arrow function callbacks | Add `prefer-arrow-callback` | Add `prefer-arrow-callback` | No built-in equivalent | On related `useArrowFunction` |
+| Explicit `any` | On `@typescript-eslint/no-explicit-any` | Add `typescript/no-explicit-any` | On `no-explicit-any` | On `noExplicitAny` |
+| Floating promises | Add type-aware `@typescript-eslint/no-floating-promises` | Type-aware opt-in `typescript/no-floating-promises` | No built-in equivalent | Opt-in `noFloatingPromises` (nursery) |
 
-The four Oxlint rules I use:
+These seven selected rules include the five rules mentioned above, plus two rules that are particularly helpful for agents.
+`no-explicit-any` helps prevent an agent from bypassing type checking to make code compile.
+And `no-floating-promises` can be helpful for agent-written async code.
+
+## Example Configurations
+
+### ESLint with typescript-eslint
+
+Install `eslint`, `@eslint/js`, `typescript`, and `typescript-eslint`.
+The recommended configurations provide the baseline, including `no-explicit-any`; the four entries in `rules` are additions.
+This example applies to TypeScript files included in a `tsconfig.json` found by the project service.
+See [typed linting][typescript-eslint typed] for setup and the [shared configurations][typescript-eslint configs] for other file types.
+
+```js
+// eslint.config.mjs
+import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+export default defineConfig({
+  files: ["**/*.{ts,tsx,mts,cts}"],
+  extends: [js.configs.recommended, tseslint.configs.recommended],
+  languageOptions: { parserOptions: { projectService: true } },
+  rules: {
+    "no-multi-assign": "error",
+    "no-param-reassign": "error",
+    "prefer-arrow-callback": "error",
+    "@typescript-eslint/no-floating-promises": "error",
+  },
+});
+```
+
+[typescript-eslint configs]: https://typescript-eslint.io/users/configs/
+[typescript-eslint typed]: https://typescript-eslint.io/getting-started/typed-linting/
+
+### Oxlint
+
+The [default correctness rules][oxlint rules] remain enabled, including `no-floating-promises` when type-aware linting is on.
+The rules below add the original five checks and `no-explicit-any`.
+Install a [type-aware backend][oxlint typed] such as `oxlint-tsgolint` alongside Oxlint; type-aware linting enables other applicable correctness rules too.
+Oxlint supports TypeScript without a separate parser configuration.
 
 ```jsonc
 // .oxlintrc.json
 {
+  "options": { "typeAware": true },
   "rules": {
     "no-multi-assign": "error", // no `a = b = c = 1`
     "no-var": "error", // use `const` and `let` instead of `var`
     "prefer-const": "error", // use `const` when there is no reassignment
-    "no-param-reassign": "error" // use nonreassignable function parameters
+    "no-param-reassign": "error", // do not reassign function parameters
+    "prefer-arrow-callback": "error", // prefer arrow functions for callbacks
+    "typescript/no-explicit-any": "error"
   }
 }
 ```
 
-When I was using ESLint, I also used an additional rule `prefer-arrow-callback` to avoid the evil `this` in JavaScript.
-Unfortunately, Oxlint (up to 1.62.0) does not support this rule yet.
+Oxlint supports `prefer-arrow-callback` since version 1.65.0; it is not part of the default correctness category.
+Oxlint's JSON configuration is inspired by ESLint's legacy format, which I prefer to the flat configuration used by current ESLint.
 
-Oxlint supports TypeScript out of the box, so I do not need to add `"parser": "@typescript-eslint/parser"` as I did in ESLint.
-Also, Oxlint still uses the legacy configuration format of ESLint, which I prefer over the new flat configuration format of recent versions of ESLint.
+[oxlint rules]: https://oxc.rs/docs/guide/usage/linter/rules.html
+[oxlint typed]: https://oxc.rs/docs/guide/usage/linter/type-aware.html
 
-## Alternatives
+### Deno lint
 
-As mentioned above, I only use a minimal set of rules in ESLint/Oxlint.
-If you prefer to use linter to catch common programming errors, you can consider Biome or [quick-lint-ls], which are [faster][quick-lint-js-blog] than ESLint and have built-in support for TypeScript.
+Deno enables the [recommended rules][deno rules] by default.
+The explicit tag below documents the baseline; it already includes `no-var`, `prefer-const`, and `no-explicit-any`.
+The other four checks need a custom lint plugin or another tool.
 
-[quick-lint-ls]: https://quick-lint-js.com/
-[quick-lint-js-blog]: https://quick-lint-js.com/blog/why-another-javascript-linter/
+```jsonc
+// deno.json
+{
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  }
+}
+```
 
+[deno rules]: https://docs.deno.com/lint/
+
+### Biome
+
+Biome enables [recommended rules][biome rules] by default, including `useConst`, `noExplicitAny`, and the related `useArrowFunction`.
+The following adds three of the original checks and [noFloatingPromises][biome promises]; `noMultiAssign` requires Biome 2.3.11 or later.
+`noFloatingPromises` is an experimental nursery rule and activates Biome’s own type inference, which can differ from TypeScript-based analysis.
+`useArrowFunction` also checks function expressions outside callbacks, so it is related to `prefer-arrow-callback` rather than an exact equivalent.
+
+```jsonc
+// biome.jsonc
+{
+  "linter": {
+    "rules": {
+      "recommended": true,
+      "nursery": {
+        "noFloatingPromises": "error"
+      },
+      "style": {
+        "noMultiAssign": "error",
+        "noParameterAssign": "error"
+      },
+      "suspicious": {
+        "noVar": "error"
+      }
+    }
+  }
+}
+```
+
+[biome rules]: https://biomejs.dev/linter/javascript/rules/
+[biome promises]: https://biomejs.dev/linter/rules/no-floating-promises/
