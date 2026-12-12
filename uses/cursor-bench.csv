@@ -17,8 +17,6 @@ Gemini 4 Neon Medium,57.7,3.07,47059,41,no
 GPT-6.2 Sol Max,57.3,1.67,37923,78,no
 Gemini 4 Hydrogen High,57.3,4.57,113807,77,no
 Opus 5.5 Extra High,56.7,6.54,104901,95,no
-Gemini 4 Argon High,56.5,9.14,135038,118,no
-Gemini 4 Argon Medium,55.8,7.64,128231,101,no
 GPT-6 Astra Medium,55.5,5.68,17880,48,yes
 Gemini 4 Carbon Low,55.0,8.64,48526,127,no
 GPT-6.1 Terra Max,54.6,1.56,61488,163,no
@@ -33,7 +31,6 @@ Opus 5.5 Medium,50.0,2.85,39736,52,no
 Sonnet 5.5 Extra High,49.9,3.13,112299,87,no
 GPT-6.1 Terra Extra High,49.4,0.78,25362,68,no
 Grok 4.7 Extra High,48.6,10.19,90268,110,no
-Gemini 4 Argon Low,47.9,7.96,40541,121,no
 DeepSeek V4.1 Flash 1017 Max,47.7,0.98,537047,187,no
 GPT-6.1 Terra High,46.7,0.55,16969,52,no
 Gemini 4 Hydrogen Medium,46.4,1.28,43606,45,no
@@ -57,12 +54,10 @@ GPT-6.1 Sol Medium,41.4,0.69,11878,38,no
 Grok 4.6 High,41.3,4.28,46330,52,no
 GPT-5.6 Terra Max,41.3,5.14,60814,107,no
 GPT-5.6 Sol Max,40.9,7.60,40466,100,no
-Gemini 3.8 Flash High,39.6,4.70,162565,324,no
 Grok 4.6 Medium,38.9,2.59,26374,40,no
 GPT-6.2 Sol Low,38.4,0.36,5498,44,no
 GLM 5.3 High,38.0,3.24,60031,114,no
 GPT-5.6 Sol Extra High,37.4,4.32,23921,58,no
-Gemini 3.8 Flash Medium,37.3,4.06,128364,290,no
 GLM 5.3 Flash Max,36.8,0.39,56410,118,no
 GPT-6.1 Sol Low,36.7,0.43,6377,34,no
 GPT-5.6 Luna Max,35.9,1.03,87284,208,no

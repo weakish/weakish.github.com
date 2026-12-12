@@ -475,8 +475,6 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
     "GPT-6.2 Astra",
     "GPT-6.2 Sol",
     "GPT-6.3 Astra",
-    "Gemini 3.8 Flash",
-    "Gemini 4 Argon",
     "Gemini 4 Carbon",
     "Gemini 4 Hydrogen",
     "Gemini 4 Neon",
