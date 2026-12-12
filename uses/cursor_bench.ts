@@ -18,15 +18,17 @@ const EFFORTS = [
   "Minimal",
   "Low",
   "Max",
+  "None",
 ] as const;
 
 const EFFORT_LINE_ORDER: Record<string, number> = {
-  Minimal: 0,
-  Low: 1,
-  Medium: 2,
-  High: 3,
-  "Extra High": 4,
-  Max: 5,
+  None: 0,
+  Minimal: 1,
+  Low: 2,
+  Medium: 3,
+  High: 4,
+  "Extra High": 5,
+  Max: 6,
 };
 
 export const CURSOR_BENCH_CSV_PATH = new URL(
@@ -116,7 +118,7 @@ const PLOT_TOP = MARGIN.top;
 const PLOT_BOTTOM = HEIGHT - MARGIN.bottom;
 const COST_MIN = 0;
 const COST_MAX = 12;
-const SCORE_MIN = 15;
+const SCORE_MIN = 10;
 const SCORE_MAX = 70;
 
 // Okabe-Ito / Tol muted base, plus Tol bright/vibrant extensions (color-blind safe).
@@ -290,7 +292,7 @@ function rowsForFamily(
 export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
   const families = uniqueFamiliesInScoreOrder(rows);
   const familyColors = cursorBenchColorsForFamilies(families);
-  const yTicks = [70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15];
+  const yTicks = [70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10];
   const xTicks = [12, 9, 6, 3, 0];
 
   const grid = [
@@ -387,7 +389,7 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
     pointGroupsByFamily.push(familyGroups);
   }
   // SVG z-index is ignored in Firefox/Safari, so paint later = win hits.
-  // Reverse score order: higher-score families last. Minimal→Max within a
+  // Reverse score order: higher-score families last. None→Max within a
   // family still paints later efforts on top.
   const points = `<g class="cursor-bench-points">${
     pointGroupsByFamily.toReversed().map((groups) => groups.join("")).join("")
@@ -414,7 +416,7 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg class="cursor-bench-chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#333" role="group" aria-labelledby="cursor-bench-title" aria-describedby="cursor-bench-desc">
   <title id="cursor-bench-title">CursorBench 4.1 score versus average cost per task</title>
-  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected Minimal, Low, Medium, High, Extra High, then Max; hollow dots and dashed lines mark scores estimated from Terminal-Bench. Hover or tap a point for the model name and effort.</desc>
+  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected None, Minimal, Low, Medium, High, Extra High, then Max; hollow dots and dashed lines mark scores estimated from Terminal-Bench. Hover or tap a point for the model name and effort.</desc>
   <style><![CDATA[
     .cursor-bench-chart .cursor-bench-point { cursor: pointer; }
     .cursor-bench-chart .cursor-bench-point:focus { outline: none; }

@@ -33,6 +33,10 @@ Deno.test("splitCursorBenchModelName prefers Extra High over High", () => {
   if (minimal.family !== "Muse Spark 1.3" || minimal.effort !== "Minimal") {
     throw new Error(`unexpected Minimal split: ${JSON.stringify(minimal)}`);
   }
+  const none = splitCursorBenchModelName("GPT-6 Luna None");
+  if (none.family !== "GPT-6 Luna" || none.effort !== "None") {
+    throw new Error(`unexpected None split: ${JSON.stringify(none)}`);
+  }
 });
 
 Deno.test("cost axis puts higher cost further left", () => {
@@ -95,6 +99,21 @@ function assertPlotPointsSkipPageTabOrder(svg: string, pointCount: number) {
       `expected tabindex=-1 on every plot point, got ${tabNegative.length}`,
     );
   }
+}
+
+function horizontalScoreAxisY(svg: string): number {
+  for (
+    const match of svg.matchAll(
+      /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="#333"\/>/g,
+    )
+  ) {
+    const x1 = Number(match[1]);
+    const y1 = Number(match[2]);
+    const x2 = Number(match[3]);
+    const y2 = Number(match[4]);
+    if (y1 === y2 && x2 > x1) return y1;
+  }
+  throw new Error("missing horizontal score axis");
 }
 
 function assertFocusVisibleRingContract(svg: string) {
@@ -214,6 +233,33 @@ Deno.test("linear probe throws when the palette is exhausted", () => {
     throw error;
   }
   throw new Error("expected palette exhaustion");
+});
+
+Deno.test("family polyline connects None before Minimal", () => {
+  const csv = `model,score_pct,cost,tokens,steps
+Family Low,50.0,1.00,80,8
+Family None,35.0,0.40,70,7
+Family Minimal,40.0,0.50,80,8
+`;
+  const svg = renderCursorBenchSvg(parseCursorBenchCsv(csv));
+  const match = svg.match(/<polyline [^>]*points="([^"]+)"/);
+  if (!match) {
+    throw new Error("missing family polyline");
+  }
+  const expected = [
+    `${cursorBenchCostToX(0.4).toFixed(1)},${
+      cursorBenchScoreToY(35).toFixed(1)
+    }`,
+    `${cursorBenchCostToX(0.5).toFixed(1)},${
+      cursorBenchScoreToY(40).toFixed(1)
+    }`,
+    `${cursorBenchCostToX(1).toFixed(1)},${cursorBenchScoreToY(50).toFixed(1)}`,
+  ].join(" ");
+  if (match[1] !== expected) {
+    throw new Error(
+      `expected None-Minimal-Low points ${expected}, got ${match[1]}`,
+    );
+  }
 });
 
 Deno.test("family polyline connects Minimal then Low then Medium then High", () => {
@@ -428,6 +474,7 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
     "GPT-6.1 Terra",
     "GPT-6.2 Astra",
     "GPT-6.2 Sol",
+    "GPT-6.3 Astra",
     "Gemini 3.8 Flash",
     "Gemini 4 Argon",
     "Gemini 4 Carbon",
@@ -441,6 +488,48 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
   ];
   if (families.join("\n") !== expected.join("\n")) {
     throw new Error(`unexpected families:\n${families.join("\n")}`);
+  }
+  const byModel = new Map(rows.map((row) => [row.model, row]));
+  for (
+    const model of [
+      "GPT-6.2 Astra Max",
+      "GPT-6.2 Sol Low",
+      "GPT-6.1 Terra None",
+      "GPT-6.1 Sol Low",
+      "GPT-6 Luna None",
+      "GPT-6 Luna Low",
+    ]
+  ) {
+    const row = byModel.get(model);
+    if (!row || row.estimated) {
+      throw new Error(`${model} should be a measured CursorBench row`);
+    }
+  }
+  for (
+    const model of ["GPT-6 Astra Max", "GPT-6 Sol Max", "GPT-6.3 Astra Max"]
+  ) {
+    const row = byModel.get(model);
+    if (!row?.estimated) {
+      throw new Error(`${model} should stay estimated`);
+    }
+  }
+  const lowest = Math.min(...rows.map((row) => row.scorePct));
+  const svg = renderCursorBenchSvg(rows);
+  if (!svg.includes(">10%</text>")) {
+    throw new Error("score axis should label 10%");
+  }
+  const axisY = horizontalScoreAxisY(svg);
+  const tenY = cursorBenchScoreToY(10);
+  if (tenY !== axisY) {
+    throw new Error(
+      `score axis should start at 10% (axis y ${axisY}, 10% y ${tenY})`,
+    );
+  }
+  const lowestY = cursorBenchScoreToY(lowest);
+  if (lowestY > axisY) {
+    throw new Error(
+      `lowest score ${lowest}% plots below the 10% axis`,
+    );
   }
 });
 
