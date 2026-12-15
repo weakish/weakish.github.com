@@ -490,6 +490,11 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
   const byModel = new Map(rows.map((row) => [row.model, row]));
   for (
     const model of [
+      "GPT-6.3 Astra Max",
+      "GPT-6.3 Astra Extra High",
+      "GPT-6.3 Astra High",
+      "GPT-6.3 Astra Medium",
+      "GPT-6.3 Astra Low",
       "GPT-6.2 Astra Max",
       "GPT-6.2 Sol Low",
       "GPT-6.1 Terra None",
@@ -503,9 +508,7 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
       throw new Error(`${model} should be a measured CursorBench row`);
     }
   }
-  for (
-    const model of ["GPT-6 Astra Max", "GPT-6 Sol Max", "GPT-6.3 Astra Max"]
-  ) {
+  for (const model of ["GPT-6 Astra Max", "GPT-6 Sol Max"]) {
     const row = byModel.get(model);
     if (!row?.estimated) {
       throw new Error(`${model} should stay estimated`);

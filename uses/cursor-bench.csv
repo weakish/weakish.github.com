@@ -1,10 +1,12 @@
 model,score_pct,cost,tokens,steps,estimated
+GPT-6.3 Astra Max,67.7,11.36,57249,86,no
 Gemini 4 Neon Extra High,65.4,10.67,136273,73,no
 GPT-6.2 Astra Max,65.2,8.12,44536,80,no
+GPT-6.3 Astra Extra High,64.4,6.49,22159,60,no
 Gemini 4 Neon High,63.7,6.54,88596,56,no
 GPT-6.2 Astra Extra High,63.1,6.44,30190,66,no
 GPT-6.2 Astra High,62.8,5.36,23886,61,no
-GPT-6.3 Astra Max,61.9,4.91,27126,72,yes
+GPT-6.3 Astra High,62.1,4.27,15757,50,no
 Gemini 4 Carbon High,61.5,8.52,114518,97,no
 Gemini 4 Hydrogen Extra High,61.4,8.09,205981,113,no
 Gemini 4 Carbon Medium,60.4,7.22,103189,83,no
@@ -17,6 +19,7 @@ Gemini 4 Neon Medium,57.7,3.07,47059,41,no
 GPT-6.2 Sol Max,57.3,1.67,37923,78,no
 Gemini 4 Hydrogen High,57.3,4.57,113807,77,no
 Opus 5.5 Extra High,56.7,6.54,104901,95,no
+GPT-6.3 Astra Medium,56.5,1.86,7355,37,no
 GPT-6 Astra Medium,55.5,5.68,17880,48,yes
 Gemini 4 Carbon Low,55.0,8.64,48526,127,no
 GPT-6.1 Terra Max,54.6,1.56,61488,163,no
@@ -41,6 +44,7 @@ DeepSeek V4.1 Flash 1017 High,45.6,0.77,385196,186,no
 Gemini 4 Neon Low,45.5,1.26,19580,26,no
 GPT-6.1 Sol Max,45.2,1.13,26786,38,no
 DeepSeek V4.1 Flash 1017 Low,44.9,0.60,290651,161,no
+GPT-6.3 Astra Low,44.5,0.71,2948,33,no
 Grok 4.6 Extra High,44.3,5.26,58554,62,no
 Sonnet 5.5 High,43.8,1.41,43088,48,no
 GPT-6.1 Terra Medium,43.6,0.37,11023,39,no
