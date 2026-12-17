@@ -416,7 +416,7 @@ export function renderCursorBenchSvg(rows: CursorBenchRow[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg class="cursor-bench-chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#333" role="group" aria-labelledby="cursor-bench-title" aria-describedby="cursor-bench-desc">
   <title id="cursor-bench-title">CursorBench 4.1 score versus average cost per task</title>
-  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected None, Minimal, Low, Medium, High, Extra High, then Max; hollow dots and dashed lines mark scores estimated from Terminal-Bench. Hover or tap a point for the model name and effort.</desc>
+  <desc id="cursor-bench-desc">Scatter plot of CursorBench 4.1 correctness against average USD cost per task. Cost decreases toward the right so the upper-right is higher score at lower cost. Points from the same model family are connected None, Minimal, Low, Medium, High, Extra High, then Max; hollow dots and dashed lines mark estimated scores. Hover or tap a point for the model name and effort.</desc>
   <style><![CDATA[
     .cursor-bench-chart .cursor-bench-point { cursor: pointer; }
     .cursor-bench-chart .cursor-bench-point:focus { outline: none; }

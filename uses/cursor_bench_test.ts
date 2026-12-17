@@ -29,8 +29,8 @@ Deno.test("splitCursorBenchModelName prefers Extra High over High", () => {
   if (solo.family !== "Solo Model" || solo.effort !== "") {
     throw new Error(`unexpected solo split: ${JSON.stringify(solo)}`);
   }
-  const minimal = splitCursorBenchModelName("Muse Spark 1.3 Minimal");
-  if (minimal.family !== "Muse Spark 1.3" || minimal.effort !== "Minimal") {
+  const minimal = splitCursorBenchModelName("Solo Model Minimal");
+  if (minimal.family !== "Solo Model" || minimal.effort !== "Minimal") {
     throw new Error(`unexpected Minimal split: ${JSON.stringify(minimal)}`);
   }
   const none = splitCursorBenchModelName("GPT-6 Luna None");
@@ -462,14 +462,11 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
   const families = [...new Set(rows.map((row) => row.family))].sort();
   const expected = [
     "DeepSeek V4.1 Flash 1017",
-    "GLM 5.3",
-    "GLM 5.3 Flash",
+    "DeepSeek V4.1 Flash 1214",
     "GPT-5.6 Luna",
     "GPT-5.6 Sol",
     "GPT-5.6 Terra",
-    "GPT-6 Astra",
     "GPT-6 Luna",
-    "GPT-6 Sol",
     "GPT-6.1 Sol",
     "GPT-6.1 Terra",
     "GPT-6.2 Astra",
@@ -480,9 +477,11 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
     "Gemini 4 Neon",
     "Grok 4.6",
     "Grok 4.7",
-    "Muse Spark 1.3",
+    "Hy4 Flash",
+    "Muse Ember 1.1",
     "Opus 5.5",
     "Sonnet 5.5",
+    "SubQ Savant 1.4",
   ];
   if (families.join("\n") !== expected.join("\n")) {
     throw new Error(`unexpected families:\n${families.join("\n")}`);
@@ -501,6 +500,7 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
       "GPT-6.1 Sol Low",
       "GPT-6 Luna None",
       "GPT-6 Luna Low",
+      "Muse Ember 1.1 Max",
     ]
   ) {
     const row = byModel.get(model);
@@ -508,7 +508,15 @@ Deno.test("committed CursorBench CSV keeps only requested model families", () =>
       throw new Error(`${model} should be a measured CursorBench row`);
     }
   }
-  for (const model of ["GPT-6 Astra Max", "GPT-6 Sol Max"]) {
+  for (
+    const model of [
+      "DeepSeek V4.1 Flash 1214 Low",
+      "DeepSeek V4.1 Flash 1214 High",
+      "DeepSeek V4.1 Flash 1214 Max",
+      "Hy4 Flash None",
+      "SubQ Savant 1.4",
+    ]
+  ) {
     const row = byModel.get(model);
     if (!row?.estimated) {
       throw new Error(`${model} should stay estimated`);
